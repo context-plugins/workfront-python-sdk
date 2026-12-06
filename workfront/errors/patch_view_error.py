@@ -1,0 +1,22 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Final, TypeAlias
+
+from ..core import ErrorMapper, RawError, decode_json
+from ..models.v2_problem_detail import V2ProblemDetail
+
+PatchViewErrorBody: TypeAlias = V2ProblemDetail | RawError
+
+
+@dataclass(frozen=True, slots=True)
+class _PatchViewError:
+    def map(self, status_code: int, content: bytes) -> PatchViewErrorBody:
+        match status_code:
+            case 400 | 401 | 403 | 404 | 409 | 500:
+                return decode_json[V2ProblemDetail](content)
+            case _:
+                return RawError(status_code, content)
+
+
+patch_view_error_mapper: Final[ErrorMapper[PatchViewErrorBody]] = _PatchViewError()
